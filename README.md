@@ -192,10 +192,9 @@ examples/paper/             studies, benchmark and analysis scripts of the accom
 If you use this software, please cite the accompanying article and the
 archived release (see `CITATION.cff`):
 
-L. Aydınbakar, M. Gömlekli, An open-source multi-mesh OpenFOAM
-framework for the automated simulation of large-stroke gas-filled
-piston–cylinder dampers with multiple orifices, submitted to Advances in
-Engineering Software (2026).
+L. Aydınbakar, M. Gömlekli, Orifice resolution and numerical uncertainty
+in segmented multi-mesh simulations of large-stroke gas-filled
+piston–cylinder dampers, submitted to Computers & Fluids (2026).
 
 Software, all versions: https://doi.org/10.5281/zenodo.24042536.
 Data of the article (case records, derived tables, figure data):
