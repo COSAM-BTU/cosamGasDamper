@@ -56,6 +56,11 @@ mesh:
     curvature_elements: null  # elements per 2*pi on curved edges (local refinement of the orifices); null = off
     preserve_orifice_area: false  # scale each discretised orifice disc radially so that its polygonal area equals pi*r_o^2
   section_med: null           # reuse a stored cross-section (MED) if given
+  orifice_wall_splits: 0      # times the cells next to the orifice walls are split (refineWallLayer) to grade the
+                              # orifice cross-section towards the wall; each split divides the wall-adjacent cell.
+                              # Experimental: on the reference damper mesh four splits reduced the time step by a
+                              # factor of about twelve
+  orifice_wall_edge_fraction: 0.5   # at this fraction of its wall-normal edges (0.5: halves the first cell)
   merge_tolerance_mm: 1.0e-6
   motion_diffusivity: [1, 200, 200]
 
@@ -65,6 +70,7 @@ numerics:
   max_dt_s: null              # null -> stroke_time / 400
   writes_per_stroke: 8        # field output (render, restart); function objects every step
   time_precision: 10
+  ddt_scheme: Euler           # time scheme: Euler (first order) or backward (second order)
   n_outer_correctors: 2
   n_correctors: 2
   n_non_orth_correctors: 1

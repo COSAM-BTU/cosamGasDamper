@@ -138,6 +138,11 @@ class Case:
             btxt = re.sub(r"type\s+patch;", "type            wall;", btxt)
             btxt = re.sub(r"\s*physicalType\s+\w+;", "", btxt)
             open(bfile, "w").write(btxt)
+            for i in range(int(cfg["mesh"].get("orifice_wall_splits", 0))):
+                # grade the orifice cross-section towards the wall: split the wall-adjacent cells
+                self.foam("refineWallLayer -overwrite '(orificeWall)' %g"
+                          % float(cfg["mesh"].get("orifice_wall_edge_fraction", 0.5)), case,
+                          os.path.join(self.logdir, "refineWallLayer_%s_%d.log" % (p["name"], i + 1)))
             clog = os.path.join(self.logdir, "checkMesh_%s.log" % p["name"])
             self.foam("checkMesh -constant", case, clog)
             ctxt = open(clog).read()

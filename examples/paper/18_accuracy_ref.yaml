@@ -1,0 +1,77 @@
+# Accuracy studies on the reference mesh of 14_matrix_ref.yaml (curvature size 8, axial cells of 0.1 mm inside the
+# piston and at its faces), each against the matrix case of the same N and speed. Every case reuses a stored
+# cross-section, so that only the studied parameter differs; mesh.section_med is relative to the directory the sweep
+# is started from.
+# - iterative error: four and eight outer correctors of the PIMPLE loop against two;
+# - axial cells at a fixed time step: 0.2 mm at maxCo 0.25 and, for N = 10, 0.1 mm at maxCo 0.5 have about the time
+#   step of 0.05 mm at maxCo 1 (15_studies_ref.yaml: ax005_*, co05_N2_v1.0);
+# - time step and time scheme: maxCo 0.25 (Euler) and the second-order backward scheme at maxCo 1 and 0.5, against
+#   maxCo 1 (matrix) and 0.5 (15_studies_ref.yaml);
+# - sub-meshes per stroke K = 1 and 2, against 3, 4 (matrix) and 6.
+# The option mesh.orifice_wall_splits grades the orifice cross-sections towards the wall; two trial runs with four and
+# two splits reduced the time step by about an order of magnitude with bounding of omega and were stopped, so the
+# option is not part of this file.
+motion:
+  mean_speed_mps: 1.0
+geometry:
+  orifice:
+    count: 2
+mesh:
+  section:
+    curvature_elements: 8
+  section_med: matrixC8/N2_v1.0/mesh/section.med
+  piston_cell_size_mm: 0.1
+  face_cell_size_mm: 0.1
+run:
+  n_procs: 16
+variants:
+  # iterative error
+  - name: it4_N2_v0.025
+    set: {numerics.n_outer_correctors: 4, motion.mean_speed_mps: 0.025, run.n_procs: 24,
+          mesh.section_med: matrixC8/N2_v0.025/mesh/section.med}
+  - name: it4_N2_v1.0
+    set: {numerics.n_outer_correctors: 4, run.n_procs: 24}
+  - name: it4_N2_v4.0
+    set: {numerics.n_outer_correctors: 4, motion.mean_speed_mps: 4.0, run.n_procs: 24,
+          mesh.section_med: matrixC8/N2_v4.0/mesh/section.med}
+  - name: it4_N10_v1.0
+    set: {numerics.n_outer_correctors: 4, geometry.orifice.count: 10, run.n_procs: 32,
+          mesh.section_med: matrixC8/N10_v1.0/mesh/section.med}
+  - name: it8_N2_v1.0
+    set: {numerics.n_outer_correctors: 8, run.n_procs: 32}
+  - name: it8_N2_v4.0
+    set: {numerics.n_outer_correctors: 8, motion.mean_speed_mps: 4.0, run.n_procs: 32,
+          mesh.section_med: matrixC8/N2_v4.0/mesh/section.med}
+  # axial cells at a fixed time step
+  - name: ax02co025_N2_v1.0
+    set: {mesh.piston_cell_size_mm: 0.2, mesh.face_cell_size_mm: 0.2, numerics.max_courant: 0.25, run.n_procs: 24}
+  - name: ax02co025_N10_v1.0
+    set: {geometry.orifice.count: 10, mesh.piston_cell_size_mm: 0.2, mesh.face_cell_size_mm: 0.2,
+          numerics.max_courant: 0.25, run.n_procs: 24, mesh.section_med: matrixC8/N10_v1.0/mesh/section.med}
+  - name: co05_N10_v1.0
+    set: {geometry.orifice.count: 10, numerics.max_courant: 0.5, run.n_procs: 24,
+          mesh.section_med: matrixC8/N10_v1.0/mesh/section.med}
+  # time step and time scheme
+  - name: co025_N2_v1.0
+    set: {numerics.max_courant: 0.25, run.n_procs: 32}
+  - name: co025_N2_v4.0
+    set: {numerics.max_courant: 0.25, motion.mean_speed_mps: 4.0, run.n_procs: 32,
+          mesh.section_med: matrixC8/N2_v4.0/mesh/section.med}
+  - name: bw_N2_v1.0
+    set: {numerics.ddt_scheme: backward}
+  - name: bw_N2_v4.0
+    set: {numerics.ddt_scheme: backward, motion.mean_speed_mps: 4.0,
+          mesh.section_med: matrixC8/N2_v4.0/mesh/section.med}
+  - name: bwco05_N2_v1.0
+    set: {numerics.ddt_scheme: backward, numerics.max_courant: 0.5, run.n_procs: 24}
+  - name: bwco05_N2_v4.0
+    set: {numerics.ddt_scheme: backward, numerics.max_courant: 0.5, motion.mean_speed_mps: 4.0, run.n_procs: 24,
+          mesh.section_med: matrixC8/N2_v4.0/mesh/section.med}
+  # sub-meshes per stroke
+  - name: seg_K1
+    set: {motion.meshes_per_stroke: 1}
+  - name: seg_K2
+    set: {motion.meshes_per_stroke: 2}
+  - name: seg_K2_v4.0
+    set: {motion.meshes_per_stroke: 2, motion.mean_speed_mps: 4.0,
+          mesh.section_med: matrixC8/N2_v4.0/mesh/section.med}

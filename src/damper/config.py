@@ -109,6 +109,12 @@ def derive(cfg):
         errs.append("motion.profile must be constant or sinusoidal")
     if nu.get("map_method", "interpolate") not in ("interpolate", "cellVolumeWeight"):
         errs.append("numerics.map_method must be interpolate or cellVolumeWeight")
+    if nu.get("ddt_scheme", "Euler") not in ("Euler", "backward"):
+        errs.append("numerics.ddt_scheme must be Euler or backward")
+    if int(me.get("orifice_wall_splits", 0)) < 0:
+        errs.append("mesh.orifice_wall_splits must be >= 0")
+    if not 0.0 < float(me.get("orifice_wall_edge_fraction", 0.5)) < 1.0:
+        errs.append("mesh.orifice_wall_edge_fraction must lie in (0, 1)")
     x0 = m.get("initial_piston_front_mm")
     if x0 is None:
         x0 = L / 2.0 + S / 2.0 - lp / 2.0

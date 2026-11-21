@@ -22,6 +22,7 @@ sections (default: all except levels and uncertainty, which can be run on their 
   gci          sensitivity of the in-plane extrapolation to the representative size and to the area correction
   meshstudy    rows of the mesh-study table (coefficients on the discrete orifice area)
   inplane      in-plane bias and uncertainty of the reference mesh from the levels C = 8, 12, 16; writes the tables
+  fs3          in-plane uncertainty with the safety factor 3 instead of 1.25
   levels       in-plane levels of every condition (supplementary table)
   further      further cases: preserved orifice area, conservative field transfer, laminar flow on C = 16,
                orifice count at equal total orifice area
@@ -46,6 +47,7 @@ TABLES = "tables"           # directory of the derived CSV tables (set in main)
 MAT, AUX = "matrixC8ax", "studiesC8ax"
 FURTHER = "furtherC8ax"     # further cases on the reference mesh (17_further_ref.yaml)
 FURTHER1 = "furtherC8"      # further cases with 1 mm axial cells (13_further_C8.yaml)
+ACC = "accuracyC8ax"        # accuracy studies on the reference mesh (18_accuracy_ref.yaml)
 NS, VS = (2, 4, 6, 8, 10), ("0.025", "0.1", "0.4", "1.0", "2.0", "4.0")
 
 
@@ -349,9 +351,11 @@ def sec_meshstudy():
             ("C6", AUX + "/orif_C6"), ("C8 ref", MAT + "/N2_v1.0"), ("C10", AUX + "/orif_C10"),
             ("C12", AUX + "/orif_C12"), ("C16", AUX + "/orif_C16"),
             ("ax0.2", AUX + "/ax02_N2_v1.0"), ("ax0.05", AUX + "/ax005_N2_v1.0"), ("Co0.5", AUX + "/co05_N2_v1.0"),
+            ("ax0.2 Co0.25", ACC + "/ax02co025_N2_v1.0"),
             ("N10 C6", AUX + "/orifN10_C6"), ("N10 C8 ref", MAT + "/N10_v1.0"), ("N10 C10", AUX + "/orifN10_C10"),
             ("N10 C12", AUX + "/orifN10_C12"), ("N10 ax0.2", AUX + "/ax02_N10_v1.0"),
-            ("N10 ax0.05", AUX + "/ax005_N10_v1.0")]
+            ("N10 ax0.05", AUX + "/ax005_N10_v1.0"), ("N10 Co0.5", ACC + "/co05_N10_v1.0"),
+            ("N10 ax0.2 Co0.25", ACC + "/ax02co025_N10_v1.0")]
     ref = {2: summary(case(2, "1.0"))["F_damp_mean_N"], 10: summary(case(10, "1.0"))["F_damp_mean_N"]}
     vals = {}
     for lab, c in rows:
@@ -365,7 +369,7 @@ def sec_meshstudy():
                  steps=s["solver_steps"] / 1e3, F=s["F_damp_mean_N"], cd=s["Cd_effective"] / a,
                  cdo=cd_orifice(p) / a, hf=hf, d=100 * (s["F_damp_mean_N"] / ref[N] - 1), N=N)
         vals[lab] = v
-        print("  %-12s & $%.2g$ & $%d$ & $%.3f$ & $%.1f$ & $%.1f$ & $%.4g$ & $%.3f$ & $%.3f$ & $%+.1f$ \\\\" % (
+        print("  %-16s & $%.2g$ & $%d$ & $%.3f$ & $%.1f$ & $%.1f$ & $%.4g$ & $%.3f$ & $%.3f$ & $%+.1f$ \\\\" % (
             lab, hf, v["nq"], a, v["cells"], v["steps"], v["F"], v["cd"], v["cdo"], v["d"]))
     for N, labs in ((2, ("C16", "C12", "C10")), (10, ("N10 C12", "N10 C10", "N10 C8 ref"))):
         Cs = [16, 12, 10] if N == 2 else [12, 10, 8]
@@ -415,16 +419,16 @@ def extrap(f, h):
     return np.polyfit(h, f, 1)[1], None
 
 
-def bounded_gci(f, h):
-    """Grid convergence index of the finest level (Celik et al. 2008, safety factor 1.25) with the apparent order
-    bounded to 1 <= p <= 2 (2: formal order of the schemes; without an apparent order, or below one, first order),
-    absolute. f, h ordered fine -> coarse."""
+def bounded_gci(f, h, fs=1.25):
+    """Grid convergence index of the finest level (Celik et al. 2008, safety factor fs, 1.25 by default; 3 is the
+    conservative value outside the asymptotic range) with the apparent order bounded to 1 <= p <= 2 (2: formal order
+    of the schemes; without an apparent order, or below one, first order), absolute. f, h ordered fine -> coarse."""
     try:
         p, _, _ = gci(f, h)
     except ValueError:
         p = None
     pb = min(max(p, 1.0), 2.0) if p else 1.0
-    return 1.25 * abs(f[1] - f[0]) / ((h[1] / h[0]) ** pb - 1.0)
+    return fs * abs(f[1] - f[0]) / ((h[1] / h[0]) ** pb - 1.0)
 
 
 HCHOICES = ("1/C", "nq", "nseg")
@@ -454,6 +458,7 @@ def sec_inplane():
         Cs = [12, 10, 8] if lab == "N10 1" else [16, 12, 8]
         H = {"1/C": [1.0 / C for C in Cs], "nq": [x ** -0.5 for x in nq], "nseg": [1.0 / x for x in nseg]}
         ests, cests, Us, Ucs, ps, ls1 = [], [], [], [], {}, []
+        Us3, Ucs3 = [], []
         for hl in HCHOICES:
             h = H[hl]
             fe, p = extrap(F, h)
@@ -462,15 +467,20 @@ def sec_inplane():
             cests.append(ce)
             Us.append(bounded_gci(F, h))
             Ucs.append(bounded_gci(cdo, h))
+            Us3.append(bounded_gci(F, h, 3.0))
+            Ucs3.append(bounded_gci(cdo, h, 3.0))
             ps[hl] = (p, pc)
             ls1 += ["F " + hl] * (p is None) + ["C " + hl] * (pc is None)
         fm, cm = 0.5 * (max(ests) + min(ests)), 0.5 * (max(cests) + min(cests))
         U, Uc = max(Us), max(Ucs)
+        U3, Uc3 = max(Us3), max(Ucs3)
         # two finest levels equal to 0.1 %: the index carries no information; take the change from the coarsest level
         if abs(F[0] - F[1]) < 1e-3 * abs(F[0]):
             U = max(U, abs(F[0] - F[2]))
+            U3 = max(U3, abs(F[0] - F[2]))
         if abs(cdo[0] - cdo[1]) < 1e-3 * abs(cdo[0]):
             Uc = max(Uc, abs(cdo[0] - cdo[2]))
+            Uc3 = max(Uc3, abs(cdo[0] - cdo[2]))
         covers = all(fm - U <= x <= fm + U for x in ests + [F[0]]) and all(cm - Uc <= x <= cm + Uc for x in cests + [cdo[0]])
         # against Eq. (ratio) on the full orifice area (a = 1) with the long-orifice coefficient
         d = st["d"]
@@ -495,6 +505,7 @@ def sec_inplane():
         EXT[lab] = dict(re=st["re"], fm=fm, fh=0.5 * (max(ests) - min(ests)), lo=min(ests), hi=max(ests), U=U,
                         cm=cm, ch=0.5 * (max(cests) - min(cests)), Uc=Uc, cases=(c8, c12, c16), ls1=ls1, F=F, cdo=cdo,
                         nq=nq, nseg=nseg, ps=ps, ests=ests, cests=cests, Us=Us, Ucs=Ucs, dev=dev, ma1=ma1,
+                        U3=U3, Uc3=Uc3,
                         p20="20bar" in lab)
     if out:
         os.makedirs(TABLES, exist_ok=True)
@@ -517,6 +528,22 @@ def sec_inplane():
                 f.write("%.6g,%.6g,%.5f,%.5f,%d,%s\n" % (e["ma1"], e["re"], 1 + e["dev"], (1 + e["dev"]) * e["U"] / e["fm"],
                                                         int(e["p20"]), lab))
         print("  wrote %s, %s" % (path_cdo, path_est))
+
+
+def sec_fs3():
+    """In-plane uncertainty with the conservative safety factor 3 (Roache) instead of 1.25, same bounded order and
+    largest of the three choices of the representative size; and the interval [min, max] of the finest level and the
+    three extrapolations, which contains every estimate independently of a safety factor."""
+    if not EXT:
+        sec_inplane()
+    print("== in-plane uncertainty with Fs = 3 (per cent of the estimate)")
+    for lab, e in sorted(EXT.items(), key=lambda x: ("20bar" in x[0], x[1]["re"])):
+        lo = min(e["ests"] + [e["F"][0]])
+        hi = max(e["ests"] + [e["F"][0]])
+        print("  %-12s Re %7.0f U(1.25) %5.1f%%  U(3) %5.1f%%  Cdo U(1.25) %4.1f%% U(3) %4.1f%%  "
+              "C8 vs [finest, extrapolations]: %+.0f..%+.0f%%" % (
+                  lab, e["re"], 100 * e["U"] / e["fm"], 100 * e["U3"] / e["fm"], 100 * e["Uc"] / e["cm"],
+                  100 * e["Uc3"] / e["cm"], 100 * (e["F"][2] / hi - 1), 100 * (e["F"][2] / lo - 1)))
 
 
 def sec_levels():
@@ -661,9 +688,10 @@ def sec_uncertainty():
     print("work relative to C = 8: " + ", ".join("%s %.2f-%.2f" % (k, min(w), max(w)) for k, w in ws.items() if w))
 
 
-SECTIONS = ("area", "kinematic", "branches", "window", "hyst", "gci", "meshstudy", "inplane", "levels", "further",
-            "guidance", "uncertainty")
-DEFAULT = ("area", "kinematic", "branches", "window", "hyst", "gci", "meshstudy", "inplane", "further", "guidance")
+SECTIONS = ("area", "kinematic", "branches", "window", "hyst", "gci", "meshstudy", "inplane", "fs3", "levels",
+            "further", "guidance", "uncertainty")
+DEFAULT = ("area", "kinematic", "branches", "window", "hyst", "gci", "meshstudy", "inplane", "fs3", "further",
+           "guidance")
 
 
 def main(argv=None):

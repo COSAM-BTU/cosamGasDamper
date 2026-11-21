@@ -122,13 +122,16 @@ mesh:
     preserve_orifice_area: false   # true: scale each orifice polygon to the area pi*r_o^2
 numerics:
   map_method: interpolate      # or cellVolumeWeight: transfer between sub-meshes that conserves the gas mass
+  max_courant: 1.0             # time step from the convective Courant number
+  ddt_scheme: Euler            # or backward (second order)
+  n_outer_correctors: 2        # outer correctors of the PIMPLE loop
 run:
   n_procs: 8
 ```
 
 The discretised orifice circles are inscribed polygons whose area is
 `(n/2π) sin(2π/n)` times `π r_o²` for `n` boundary segments (0.989 for the
-reference mesh, 0.936 for the default section); `mesh/mesh_report.json`
+reference mesh, 0.935 for the default section); `mesh/mesh_report.json`
 records this ratio (`orifice_area_ratio`), and discharge coefficients should be
 based on the discrete area unless `preserve_orifice_area` is set.
 

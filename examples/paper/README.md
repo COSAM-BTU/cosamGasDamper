@@ -1,8 +1,8 @@
 # Studies of the accompanying article
 
 This directory holds everything needed to repeat the simulations of the article
-"An open-source multi-mesh OpenFOAM framework for the automated simulation of
-large-stroke gas-filled piston–cylinder dampers with multiple orifices":
+"Orifice resolution and numerical uncertainty in segmented multi-mesh simulations
+of large-stroke gas-filled piston–cylinder dampers":
 
 * one configuration (sweep) file per study,
 * `orifice_benchmark.py` and `run_par.sh`, the single-orifice benchmark against
@@ -32,6 +32,13 @@ second column are the ones the analysis scripts expect.
 | `15_studies_ref.yaml` | `studiesC8ax` | 27 | verification and sensitivity studies on the reference mesh |
 | `16_sections_ref.yaml` | `sections` | 10 | reference mesh for `N = 1...10`, mesh stage only (mesh figures) |
 | `17_further_ref.yaml` | `furtherC8ax` | 18 | further in-plane levels, orifice-area option, conservative transfer, equal total orifice area |
+| `18_accuracy_ref.yaml` | `accuracyC8ax` | 18 | outer correctors, time step and backward scheme, axial cells at a fixed time step, sub-meshes per stroke `K = 1, 2` |
+
+The files define 203 cases. The article counts 192 damper runs: the 10 cases of
+`16_sections_ref.yaml` stop after the mesh stage, the cases `axN2_v1.0` and
+`axN10_v1.0` of `13_further_C8.yaml` are the cases `N2_v1.0` and `N10_v1.0` of
+the reference matrix, and the case `N2_v0.025` of `11_matrix_C8.yaml` was
+repeated on a second machine with a different decomposition.
 
 The core counts (`run.n_procs`) in the files are those used for the published
 runs; adjust them to the machine at hand. On the reference mesh a case costs
@@ -55,6 +62,7 @@ mkdir -p runs && cd runs
 ../run.sh sweep ../examples/paper/14_matrix_ref.yaml --root matrixC8ax --max-cores 48
 ../run.sh sweep ../examples/paper/15_studies_ref.yaml --root studiesC8ax --max-cores 48
 ../run.sh sweep ../examples/paper/17_further_ref.yaml --root furtherC8ax --max-cores 48
+../run.sh sweep ../examples/paper/18_accuracy_ref.yaml --root accuracyC8ax --max-cores 48
 
 # mesh stage only for the mesh figures
 ../run.sh sweep ../examples/paper/16_sections_ref.yaml --root sections --dry-run

@@ -304,7 +304,7 @@ maxDeltaT       %.6g;
     write(os.path.join(sdir, "fvSchemes"), "dictionary", "fvSchemes", """
 ddtSchemes
 {
-    default         Euler;
+    default         %s;
 }
 gradSchemes
 {
@@ -338,7 +338,7 @@ wallDist
 {
     method          meshWave;
 }
-""")
+""" % nu.get("ddt_scheme", "Euler"))
     eqs = "U|e|k|omega" if turb else "U|e"
     write(os.path.join(sdir, "fvSolution"), "dictionary", "fvSolution", """
 solvers

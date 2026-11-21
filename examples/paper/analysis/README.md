@@ -1,14 +1,15 @@
 # Analysis scripts of the paper
 
 These scripts turn the case records written by the framework into the figure data, tables and numbers of the
-paper *An open-source multi-mesh OpenFOAM framework for the automated simulation of large-stroke gas-filled
-piston–cylinder dampers with multiple orifices* and its supplementary material.
+paper *Orifice resolution and numerical uncertainty in segmented multi-mesh simulations of large-stroke gas-filled
+piston–cylinder dampers* and its supplementary material.
 
 | Script | Purpose |
 |---|---|
 | `figdata.py` | data files of the line plots (one sub-folder per figure) and the derived case tables; also the shared helper functions |
 | `paper_numbers.py` | numbers quoted in the text of Section 3 (printed) |
 | `verification_numbers.py` | in-plane discretisation uncertainty, mesh-study tables, checks of the reduced model and of the force decomposition, further cases (printed; the section `inplane` also writes three CSV tables) |
+| `accuracy_numbers.py` | iterative error, time step and time scheme, axial cells at a fixed time step, sub-meshes per stroke, and the uncertainty budget of the damping force (printed; the section `budget` also writes `accuracy_budget.csv`) |
 | `bench_table.py` | LaTeX rows of the single-orifice benchmark table (printed) |
 | `make_field_specs.py` | render specs of the velocity and pressure field sequences, for `src/render/render_slices.py` |
 | `field_ranges.py` | data ranges of the fields of a render spec, to choose fixed colour ranges (pvbatch) |
@@ -21,7 +22,8 @@ piston–cylinder dampers with multiple orifices* and its supplementary material
 
 ## Requirements
 
-* Python 3 with NumPy (`figdata.py`, `paper_numbers.py`, `verification_numbers.py`, `bench_table.py`,
+* Python 3 with NumPy (`figdata.py`, `paper_numbers.py`, `verification_numbers.py`, `accuracy_numbers.py`,
+  `bench_table.py`,
   `make_field_specs.py`; checked with Python 3.14 and NumPy 2.4); Pillow in addition for `compose_view3d.py`.
 * ParaView with `pvbatch` (5.13 for the paper) for `field_ranges.py` and the `render_*.py` scripts, together with
   `src/render/render_slices.py` of this repository for the field images. These scripts need the meshes
@@ -48,6 +50,7 @@ All paths are command-line options with defaults relative to the current working
   | `studiesC8ax` | `15_studies_ref.yaml` | verification and sensitivity studies on the reference mesh |
   | `sections` | `16_sections_ref.yaml` | meshes of N = 1 to 10 for the mesh figures (mesh stage only) |
   | `furtherC8ax` | `17_further_ref.yaml` | further cases on the reference mesh |
+  | `accuracyC8ax` | `18_accuracy_ref.yaml` | accuracy studies on the reference mesh |
 
   The sweeps are started from the `runs` directory, for example
   `cd runs && ../run.sh sweep ../examples/paper/14_matrix_ref.yaml --root matrixC8ax`; see `examples/paper/README.md`
@@ -55,7 +58,8 @@ All paths are command-line options with defaults relative to the current working
 * `--tables` (default `tables`): derived CSV tables. Read: `orifice_benchmark.csv` and `orifice_benchmark_T2.csv`
   (the output of `examples/paper/orifice_benchmark.py collect` for the first set of benchmark runs and for the
   mesh-B runs repeated with `Co_max = 0.5`), `inplane_est.csv` and `inplane_cdo.csv`. Written:
-  `inplane_bias.csv`, `inplane_cdo.csv`, `inplane_est.csv` (`verification_numbers.py inplane`) and
+  `inplane_bias.csv`, `inplane_cdo.csv`, `inplane_est.csv` (`verification_numbers.py inplane`),
+  `accuracy_budget.csv` (`accuracy_numbers.py budget`) and
   `energy_balance.csv`, `orifice_convergence.csv`, `cases_table.csv` (`figdata.py`).
 * `--out` (default `figures`, `figdata.py` only): one sub-folder per figure, named as the figure folders of the
   paper. Every data file starts with a line `# sources: ...` naming its source case directories relative to
